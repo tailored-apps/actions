@@ -1,0 +1,34 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - name: Version rules
+        run: bash test/version.test.sh
+      - name: Build a .NET image without pushing it
+        id: image
+        uses: ./publish-image
+        with:
+          image: test/app
+          project: test/app/app.csproj
+          dockerfile: test/app/Dockerfile
+      - name: The image knows its release
+        env:
+          TAG: ${{ steps.image.outputs.tag }}
+        run: bash test/check-image.sh "test/app:$TAG" "$TAG"
+      - name: Build with the layer cache
+        uses: ./publish-image
+        with:
+          image: test/app-cache
+          context: test/app
+          cache: 'true'
