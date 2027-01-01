@@ -28,7 +28,9 @@ the registry login, `dotnet publish`, the build and the push.
 Where the version ends up:
 
 - **.NET with `project`:** in every module (`AssemblyInformationalVersion`), nothing to add.
-- **.NET built inside the Dockerfile:** `ARG VERSION` and `ENV InformationalVersion=$VERSION` before `dotnet publish`.
+- **.NET built inside the Dockerfile:** `ARG VERSION`, then
+  `RUN env -u VERSION InformationalVersion="$VERSION" dotnet publish …`. Without `env -u VERSION` MSBuild reads the
+  variable as the package version and fails with NETSDK1018.
 - **Web apps:** `ARG VERSION` in the Dockerfile; pass it to the build, or write it to a file in the last stage so that
   a new commit does not repeat a cached build.
 - **Image:** the OCI labels `version`, `revision`, `source`, `ref.name` and `created`.
